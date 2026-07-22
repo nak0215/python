@@ -1,0 +1,982 @@
+<html><head>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+	<link rel="shortcut icon" href="/pqnauu8c/resource/img/favicon.ico">
+	<link rel="stylesheet" type="text/css" media="all" href="/pqnauu8c/resource/css/style.css">
+	<script type="text/javascript" src="/pqnauu8c/resource/js/common.js"></script>
+
+	<!-- jQuery UI -->
+	<link rel="stylesheet" href="/pqnauu8c/resource/jquery/css/custom-theme/jquery-ui-1.10.3.custom.css">
+	<script src="/pqnauu8c/resource/jquery/js/jquery-1.9.1.js"></script>
+	<script src="/pqnauu8c/resource/js/moment.js"></script>
+	<script src="/pqnauu8c/resource/jquery/js/jquery-ui-1.10.3.custom.js"></script>
+	<script type="text/javascript" src="/pqnauu8c/resource/jquery/js/i18n/jquery.ui.datepicker-ja.js"></script>
+
+	<!-- ColorBox -->
+	<link rel="stylesheet" type="text/css" href="/pqnauu8c/resource/jquery/css/colorbox.css">
+	<script type="text/javascript" src="/pqnauu8c/resource/jquery/js/jquery.colorbox-min.js"></script>
+	<meta charset="UTF-8">
+	<title>売上明細出力</title>
+
+	<script>
+	/*<![CDATA[*/
+	    $(function(){
+	    	onOpenColorBox("#shop");
+	    });
+		$(function(){
+			$("#datepicker_from").datepicker({
+				changeYear: true,
+				changeMonth: true,
+				onClose: function( selectedDate ) {
+					var to = $("#datepicker_to").val();
+					var maxTo = getRangeDate(selectedDate, 6);
+					
+					var base = Number(to.replaceAll("/", ""));
+					var max = Number(maxTo.replaceAll("/", ""));
+					
+					if(max < base) {
+						$("#datepicker_to").val(maxTo);
+					}
+					$( "#datepicker_to").datepicker( "option", "minDate", selectedDate );
+				}
+			});
+			$("#datepicker_to").datepicker({
+				changeYear: true,
+				changeMonth: true,
+				onClose: function( selectedDate ) {
+					var from = $("#datepicker_from").val();
+					var minFrom = getRangeDate(selectedDate, -6);
+					
+					var base = Number(from.replaceAll("/", ""));
+					var min = Number(minFrom.replaceAll("/", ""));
+					
+					if(min > base) {
+						$("#datepicker_from").val(minFrom);
+					}
+					$( "#datepicker_from").datepicker( "option", "maxDate", selectedDate );
+				}
+			});
+			$("#searchBox #clearBtn").on("click", function(event) {
+				var now = new Date();
+				var y = now.getFullYear();
+				var m = now.getMonth() + 1;
+				var d = now.getDate();
+
+				if (m < 10) {
+					m = '0' + m;
+				}
+				if (d < 10) {
+					d = '0' + d;
+				}
+				var dateStr = y+'/'+m+'/'+d;
+
+				$("#shopName").val("");
+				$("#shopId").val("");
+				$("#datepicker_from").datepicker("option", "maxDate", null);
+				$("#datepicker_to").datepicker("option", "minDate", null);
+				$("#datepicker_from").val(dateStr);
+				$("#datepicker_to").val(dateStr);
+				$("#salesDivisionAll").prop({'checked':true});
+				$(".salesSearchChkBox > input[type='checkbox']").prop({'checked':false});
+			});
+		});
+		function getRangeDate(selectedDate, range){
+			var split = selectedDate.split('/');
+			var year = Number(split[0]);
+			var month = Number(split[1]) - 1;
+			var date = Number(split[2]);
+			var test = moment().year(year).month(month).date(date).hour(0).minutes(0).second(0);
+			var diff = moment.duration(range, 'months');
+
+			return test.add(diff).format('YYYY/MM/DD');
+		}
+	/*]]>*/
+	</script>
+</head>
+<body>
+	<header id="header">
+		<script type="text/javascript" src="/pqnauu8c/resource/js/common.js"></script>
+		<script>
+		/* <![CDATA[ */
+		const MENU_TAB_LENGTH = 7;
+		function menuHandling(num){
+			var menuTab = document.getElementById('menuTab'+ num);
+			var menuButton = document.getElementById('menuButton'+ num);
+
+			if(menuTab.style.display == "block"){
+				menuTab.style.display = "none";
+				menuButton.style.backgroundColor = "";
+			}else{
+				for(i=0; i<=MENU_TAB_LENGTH; i++){
+					var selectedMenuTab = document.getElementById('menuTab'+ i);
+					if (selectedMenuTab != undefined && selectedMenuTab != null) {
+						if(menuTab == document.getElementById('menuTab'+ i)){
+							menuTab.style.display = "block";
+							document.getElementById('menuButton'+ i).style.backgroundColor = "#9f3";
+						}else{
+							document.getElementById('menuTab'+ i).style.display = "none";
+							document.getElementById('menuButton'+ i).style.backgroundColor = "";
+						}
+					}
+				}
+			}
+		}
+
+		function showHide(id){
+			var searchTab = document.getElementById(id);
+			var showButton = document.getElementById('showSrchFormButton');
+			var hideButton = document.getElementById('hideSrchFormButton');
+
+			if(searchTab.style.display == "none"){
+
+				searchTab.style.display = "";
+				showButton.style.display = "none";
+				hideButton.style.display = "";
+
+			}else{
+
+				searchTab.style.display = "none";
+				showButton.style.display = "";
+				hideButton.style.display = "none";
+			}
+		}
+
+		function writeDuplicationErrorCommon(){
+			document.write("Error: 登録済みのレコードと重複する項目があります");
+		}
+
+		function confirmDelete(){
+			if(window.confirm('レコードを削除します。よろしいですか？')){}
+			else{ return false; }
+		}
+
+
+		function clearFormAll() {
+		    for (var i=0; i<document.forms.length; ++i) {
+		        clearForm(document.forms[i]);
+		    }
+		}
+		function clearForm(form) {
+		    for(var i=0; i<form.elements.length; ++i) {
+		        clearElement(form.elements[i]);
+		    }
+		}
+		function clearElement(element) {
+		    switch(element.type) {
+		        case "hidden":
+		        case "submit":
+		        case "reset":
+		        case "button":
+		        case "image":
+		            return;
+		        case "file":
+		            return;
+		        case "text":
+		        case "password":
+		        case "textarea":
+		        case "search":
+		            element.value = "";
+		            return;
+		        case "checkbox":
+		        case "radio":
+		            element.checked = false;
+		            return;
+		        case "select-one":
+		        case "select-multiple":
+		            element.selectedIndex = 0;
+		            return;
+		        default:
+		    }
+		}
+
+		function clearFormSearch() {
+		    for (var i=0; i<document.forms.length; ++i) {
+		    	clearFormSearchElement(document.forms[i]);
+		    }
+		}
+		function clearFormSearchElement(form) {
+		    for(var i=0; i<form.elements.length; ++i) {
+		    	clearElementSearch(form.elements[i]);
+		    }
+		}
+		function clearElementSearch(element) {
+		    switch(element.type) {
+		        case "text":
+		        case "search":
+		            element.value = "";
+		            return;
+		        case "select-one":
+		        case "select-multiple":
+		            element.selectedIndex = 0;
+		            return;
+		        default:
+		    }
+		}
+
+
+		$(function() {
+		  $('input[type=file]').after('<span></span>');
+
+		  // アップロードするファイルを選択
+		  $('input[type=file]').change(function() {
+		    var file = $(this).prop('files')[0];
+
+		    // 画像以外は処理を停止
+		    if (! file.type.match('image.*')) {
+/* 		      $('span').html(''); */
+		      $('td.error.img').html('画像ファイルを選択してください');
+		      return;
+		    }else {
+			  $('td.error.img').html('');
+		    }
+
+		    // 画像表示
+		    var reader = new FileReader();
+		    reader.onload = function() {
+		      var img_src = $('<img class="thumbnailNew">').attr('src', reader.result);
+		      $('span#coverImg').html(img_src);
+		      //$("#targetFileName").val($(".file").val());
+		      var fileName = $(".file").val().substr(12);
+		      document.getElementById("targetFileName").innerHTML = fileName;
+		    }
+		    reader.readAsDataURL(file);
+		  });
+		});
+
+		/* $(function(){
+			$(".file").change(function(){
+				$("#targetInput").val($(".file").val());
+			});
+		}); */
+
+
+		/* ]]> */
+		</script>
+
+		<script>
+		/*<![CDATA[*/
+
+		    function msgControl(){
+				var msgDelete = "削除します";
+				var msgNoImg = "No<br/>Image";
+
+				var thumbnail = document.getElementById("thumbnailImg")? document.getElementById("thumbnailImg"): null;
+				var coverImg = document.getElementById("coverImg");
+
+				var checkBox = document.getElementById("deleteImg")? document.getElementById("deleteImg"): null;
+				var newFileName = getFileName("imgFile");
+				var registeredImg = [[${data.imgFilename}]];
+
+				document.getElementById("targetFileName").innerHTML = "選択してください";
+
+				if(registeredImg != null){
+					thumbnail.style.display = "";
+					coverImg.style.display = "none";
+					checkBox.disabled = false;
+
+					if(checkBox.checked == true){
+						coverImg.style.display = "";
+						coverImg.innerHTML = msgDelete;
+					}
+
+					if(newFileName != ""){
+						thumbnail.style.display = "none";
+						coverImg.style.display = "";
+						checkBox.disabled = true;
+					}
+
+				}else{
+					coverImg.style.display = "";
+					coverImg.innerHTML = msgNoImg;
+					if(checkBox != null)checkBox.disabled = true;
+
+					if(newFileName != ""){
+						coverImg.innerHTML = msgReplace;
+					}
+				}
+
+			}
+
+		    function getFileName(inputFormId){
+				var fileList = document.getElementById(inputFormId).files;
+				var fileName = "";
+
+				for(var i=0; i<fileList.length; i++){
+					fileName += fileList[i].name;
+				}
+
+				return fileName;
+			}
+		/*]]>*/
+		</script>
+
+		<div id="loadingPage"><div id="loadingDiv"><div id="loadingMessage">
+				<img src="/pqnauu8c/resource/img/loader.gif">
+				<p>登録処理中です...</p>
+		</div></div></div>
+
+		<div>
+			<a href="/pqnauu8c/">
+				<img id="logo" src="/pqnauu8c/resource/img/logo.png">
+			</a>
+		</div>
+
+		<div id="mainMenu">
+			<div style="float:left;padding-left:30px;">
+				<a href="javascript:menuHandling(0);" id="menuButton0" class="menuBtn"><span>売上管理</span><span class="hasChild">▼</span></a>
+				<a href="javascript:menuHandling(1);" id="menuButton1" class="menuBtn"><span>売上分析</span><span class="hasChild">▼</span></a>
+				<a href="javascript:menuHandling(2);" id="menuButton2" class="menuBtn"><span>各種管理</span><span class="hasChild">▼</span></a>
+				<a href="javascript:menuHandling(3);" id="menuButton3" class="menuBtn"><span>基本設定</span><span class="hasChild">▼</span></a>
+				<a href="javascript:menuHandling(4);" id="menuButton4" class="menuBtn"><span>履歴管理</span><span class="hasChild">▼</span></a>
+				<a href="javascript:menuHandling(5);" id="menuButton5" class="menuBtn"><span>顧客管理</span><span class="hasChild">▼</span></a>
+				
+				
+				
+			</div>
+			<div style="float:right;margin: -5px 10px;">
+				<p style="display: inline-block;">999000</p>
+				<a style="display: inline-block;" class="logoutBtn" href="/pqnauu8c/logout">ログアウト</a>
+			</div>
+		</div>
+
+<!-- 		<div style="float:right; margin: 0px 10px 0 5px; padding-right: 15px;">
+		</div> -->
+
+	</header>
+	<div id="mainContents">
+		<div id="contentHeader">
+		<div id="menuTab0" class="menuTab" style="display:none;" onclick="menuHandling(0);">
+			<div class="buttonCase">
+				<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/sales">売上管理</a></div>
+				<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/settleAccounts">決済情報集計</a></div>
+				<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/salesDetailOutput">売上明細出力</a></div>
+				<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/salesBillOutput">売上伝票集計</a></div>
+			</div>
+		</div>
+
+		<div id="menuTab1" class="menuTab" style="display:none;" onclick="menuHandling(1);">
+			<div class="buttonCase">
+				<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/salesDaily">日別売上</a></div>
+				<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/salesMonthly">月別売上</a></div>
+				<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/salesShop">店舗別売上</a></div>
+				<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/salesEmployee">販売員別売上</a></div>
+				<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/salesTimeZone2">時間帯別売上</a></div>
+				<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/salesTimeZoneGroup">時間帯グループ別売上</a></div>
+				<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/salesDayOfWeek">曜日別売上</a></div>
+				<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/salesProduct">商品別売上</a></div>
+				<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/salesDivision2">部門別売上</a></div>
+				<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/zChart">Zチャート</a></div>
+			</div>
+		</div>
+
+		<div id="menuTab2" class="menuTab" style="display:none;" onclick="menuHandling(2);"><div class="buttonCase">
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/product">商品管理</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/shop">店舗情報</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/register">レジ情報</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/employee">社員情報</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/shop_product_price">店舗別セール品<br>価格情報</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/product_category">商品カテゴリー情報</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/customer_disp">カスタマー<br>ディスプレイ情報</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/ad_img">広告画像情報</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/ad_delivery">広告配信情報</a></div>
+<!-- 開発時のみ使用。商品画像を一覧表示、新規登録は可能。
+			<a th:href="@{/img}" class="menuBtn_sub">商品画像情報</a>
+-->
+		</div></div>
+
+		<div id="menuTab3" class="menuTab" style="display:none;" onclick="menuHandling(3);"><div class="buttonCase">
+<!-- 開発中のため非表示
+			<a href="" class="menuBtn_sub">システム設定</a>
+-->
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/payment">支払種別設定</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/registration_no">事業者登録番号設定</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/classification_type">ユニットタイプ設定</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/discount">割引設定</a></div>
+
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/division">部門設定</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/salesTax">消費税設定</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/reduced_tax">軽減税率設定</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/point">ポイント設定</a></div>
+<!-- 開発中のため非表示
+			<a href="" class="menuBtn_sub">ログ表示</a>
+-->
+
+		</div></div>
+
+		<div id="menuTab4" class="menuTab" style="display:none;" onclick="menuHandling(4);"><div class="buttonCase">
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/bill">会計明細</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/operationLog">オペレーションログ</a></div>
+		</div></div>
+
+		<div id="menuTab5" class="menuTab" style="display:none;" onclick="menuHandling(5);"><div class="buttonCase">
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/customer">顧客情報</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/history">ポイント管理</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/customerData">顧客データ出力</a></div>
+		</div></div>
+
+		<div id="menuTab7" class="menuTab" style="display:none;" onclick="menuHandling(7);"><div class="buttonCase">
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/shopStock">店舗在庫一覧</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/stock">在庫一覧</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/goodsReceived">入荷一覧</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/inventories">棚卸一覧</a></div>
+			<div class="subMenuItem"><a class="menuBtn_sub" href="/pqnauu8c/inventoriesConfirm">本部棚卸確定</a></div>
+		</div></div>
+	</div>
+
+		<div id="contents">
+
+			<div id="breadcrumb"><a href="/pqnauu8c/">TOP</a> ＞ 売上明細出力</div>
+			<div id="pageTitle">売上明細出力</div>
+
+			<hr>
+
+			<div id="main">
+				<div id="subContents">
+
+					
+					<div id="searchBox" style="width:900px; ">
+						<div id="contentTitle">検索条件<button id="clearBtn" class="cancelBtn">条件リセット</button></div>
+						<div id="searchBoxContents">
+							<form method="get" action="/pqnauu8c/salesDetailOutput">
+								<table class="salesSearchTable">
+									<tbody><tr>
+										<th><label>店舗</label></th>
+										<td></td>
+										<td>
+											<input type="search" id="shopName" name="shopName" class="width190 searchForm" readonly="readonly" style="margin-left:0px" value="">
+											<input type="hidden" id="shopId" name="shopId" value="">
+											<a id="shop" class="selectBtn" href="/pqnauu8c/common/shopSelect">選択</a>
+										</td>
+									</tr>
+									<tr>
+										<th><label>期間</label></th>
+										<td><span class="asterisk">※</span></td>
+										<td>
+											<label>開始日</label><input type="text" name="from" id="datepicker_from" class="width90 hasDatepicker" readonly="readonly" value="2026/06/23">
+											〜
+											<label>終了日</label><input type="text" name="to" id="datepicker_to" class="width90 hasDatepicker" readonly="readonly" value="2026/06/23">
+											<div class="error">
+												
+												
+												
+											</div>
+										</td>
+									</tr>
+									<tr>
+										<th><label>販売区分</label></th>
+										<td><span class="asterisk">※</span></td>
+										<td>
+											<div class="radioBtn searchBox">
+												<input type="radio" name="salesDivision" id="salesDivisionAll" value="3" checked="checked">
+												<label for="salesDivisionAll">すべて</label>
+												<input type="radio" name="salesDivision" id="salesDivision" value="0">
+												<label for="salesDivision">売上</label>
+												<input type="radio" name="salesDivision" id="salesDivisionCeanceld" value="1">
+												<label for="salesDivisionCeanceld">返品</label>
+												<input type="radio" name="salesDivision" id="salesDivisionReturned" value="2">
+												<label for="salesDivisionReturned">取消</label>
+											</div>
+											<div class="error">
+												
+													<div>		
+		
+		
+<!-- 		<div th:if="*{has()}">
+			<div th:each="msg : *{messages()}" th:if="*{#lists.size(messages())}/2 &gt; *{#lists.size(messages())}">
+				<span th:text="${msg}">aa</span>
+			</div>
+		</div> -->
+		
+		<!-- <div th:if="*{has()}">
+ 			<div th:each="msg, stat : *{messages()}" th:if="*{stat.count &gt; messages().size()/2}">
+				<span th:text="${msg}">Inputis incorrect</span>
+			</div>
+		</div> th:if="*{stat.index} &gt; *{messages().size()/2}" -->
+	</div>
+												
+											</div>
+										</td>
+									</tr>
+									<tr>
+										<th><label>表示フラグ</label></th>
+										<td></td>
+										<td>
+											<div class="salesSearchChkBox">
+												<input type="checkbox" name="shopNameDispFlg" id="shopNameDispFlg" value="1" checked="checked">
+												<label for="shopNameDispFlg">店舗名</label>
+
+												<input type="checkbox" name="salesDivisionDispFlg" id="salesDivisionDispFlg" value="1" checked="checked">
+												<label for="salesDivisionDispFlg">販売区分</label>
+
+												<input type="checkbox" name="billNoDispFlg" id="billNoDispFlg" value="1">
+												<label for="billNoDispFlg">伝票NO</label>
+
+												<input type="checkbox" name="registerDateDispFlg" id="registerDateDispFlg" value="1" checked="checked">
+												<label for="registerDateDispFlg">登録日時</label>
+
+												<input type="checkbox" name="divisionDispFlg" id="divisionDispFlg" value="1">
+												<label for="divisionDispFlg">部門</label>
+
+												<input type="checkbox" name="unitType1DispFlg" id="unitType1DispFlg" value="1">
+												<label for="unitType1DispFlg">ユニットタイプ1</label>
+
+												<input type="checkbox" name="unitType2DispFlg" id="unitType2DispFlg" value="1">
+												<label for="unitType2DispFlg">ユニットタイプ2</label>
+
+												<input type="checkbox" name="unitType3DispFlg" id="unitType3DispFlg" value="1">
+												<label for="unitType3DispFlg">ユニットタイプ3</label>
+
+												<input type="checkbox" name="psDispFlg" id="psDispFlg" value="1">
+												<label for="psDispFlg">単価区分</label>
+
+												<input type="checkbox" name="unitPriceDispFlg" id="unitPriceDispFlg" value="1">
+												<label for="unitPriceDispFlg">設定上代</label>
+
+												<input type="checkbox" name="customerNoDispFlg" id="customerNoDispFlg" value="1">
+												<label for="customerNoDispFlg">顧客NO</label>
+
+												<input type="checkbox" name="customerNameDispFlg" id="customerNameDispFlg" value="1">
+												<label for="customerNameDispFlg">顧客名</label>
+
+												<input type="checkbox" name="sellerDispFlg" id="sellerDispFlg" value="1">
+												<label for="sellerDispFlg">レジ担当者</label>
+
+												<input type="checkbox" name="salesPriceDispFlg" id="salesPriceDispFlg" value="1" checked="checked">
+												<label for="salesPriceDispFlg">販売単価</label>
+
+												<input type="checkbox" name="unitDiscountDispFlg" id="unitDiscountDispFlg" value="1">
+												<label for="unitDiscountDispFlg">単品値引</label>
+											</div>
+										</td>
+									</tr>
+									<tr>
+										<td colspan="3" align="right">
+											<button type="submit" id="searchBtn" class="submitBtn search margin10">検索</button>
+										</td>
+									</tr>
+								</tbody></table>
+							</form>
+						</div>
+					</div>
+					
+					
+					
+				</div>
+			</div>
+
+			<div>
+				
+				<div style="float: right; margin: 6px 0px;">
+					<form method="post" action="/pqnauu8c/salesDetailOutput/csvdownload">
+						<input type="submit" value="CSVダウンロード" class="normalBtn">
+					</form>
+				</div>
+
+				
+				<div class="salesResult">
+					<table id="masterTable" class="wordBreak" style="clear: both;">
+						<tbody><tr>
+							<th class="width200">商品名</th>
+							<th class="width200">商品コード</th>
+							<th class="width150">JANコード</th>
+							<th class="width200">店舗名</th>
+							<th class="width100">販売区分</th>
+							<th class="displayNone">伝票NO</th>
+							<th class="displayNone">取消元伝票NO</th>
+							<th class="width150">登録日時</th>
+							<th class="displayNone">部門</th>
+							<th class="displayNone">ユニットタイプ1</th>
+							<th class="displayNone">ユニットタイプ2</th>
+							<th class="displayNone">ユニットタイプ3</th>
+							<th class="displayNone">単価区分</th>
+							<th class="displayNone">設定上代</th>
+							<th class="displayNone">顧客NO</th>
+							<th class="displayNone">顧客名</th>
+							<th class="displayNone">レジ担当者</th>
+							<th class="width120">販売単価</th>
+							<th class="displayNone">単品値引名</th>
+							<th class="displayNone">単品値引額</th>
+							<th class="width120">売上数量</th>
+							<th style="width: 120px;">金額</th>
+						</tr>
+						<tr>
+							<td>CAVENDISH3/6212 (CALF) GR CITY/DBR/5</td>
+							<td>527170890254</td>
+							<td>5271708902544</td>
+							<td>FRAME青山</td>
+							<td class="textCenter">
+								<span>売上</span>
+								
+								
+								
+							</td>
+							<td class="displayNone">2026062301200400100003</td>
+							<td class="displayNone"></td>
+							<td>2026/06/23 19:46:13</td>
+							<td class="displayNone">C&amp;J</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone">プロパー</td>
+							<td class="displayNone">115,000</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone">FRAME青山店</td>
+							<td class="textRight">115,000</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="textRight">1</td>
+							<td class="textRight">115,000</td>
+						</tr>
+						<tr>
+							<td>修理代/-/-</td>
+							<td>959900010199</td>
+							<td>9599000101998</td>
+							<td>FRAME青山</td>
+							<td class="textCenter">
+								<span>売上</span>
+								
+								
+								
+							</td>
+							<td class="displayNone">2026062301200400100002</td>
+							<td class="displayNone"></td>
+							<td>2026/06/23 19:43:31</td>
+							<td class="displayNone">修理代</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone">プロパー</td>
+							<td class="displayNone">0</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone">FRAME青山店</td>
+							<td class="textRight">15,000</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="textRight">1</td>
+							<td class="textRight">15,000</td>
+						</tr>
+						<tr>
+							<td>S0091 VTC BADALASSI NO FIN/TAN/-</td>
+							<td>711100230299</td>
+							<td>7111002302993</td>
+							<td>FRAME</td>
+							<td class="textCenter">
+								<span>売上</span>
+								
+								
+								
+							</td>
+							<td class="displayNone">2026062301000200100002</td>
+							<td class="displayNone"></td>
+							<td>2026/06/23 17:26:49</td>
+							<td class="displayNone">BEORMA</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone">プロパー</td>
+							<td class="displayNone">16,000</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone">社員購入</td>
+							<td class="textRight">6,560</td>
+							<td class="displayNone">通常割引</td>
+							<td class="displayNone">9,440</td>
+							<td class="textRight">1</td>
+							<td class="textRight">6,560</td>
+						</tr>
+						<tr>
+							<td>B0196 30mm WEBBING BELT/-/-</td>
+							<td>711300130399</td>
+							<td>7113001303995</td>
+							<td>FRAME青山</td>
+							<td class="textCenter">
+								<span>売上</span>
+								
+								
+								
+							</td>
+							<td class="displayNone">2026062301200400100001</td>
+							<td class="displayNone"></td>
+							<td>2026/06/23 19:01:37</td>
+							<td class="displayNone">BEORMA</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone">プロパー</td>
+							<td class="displayNone">11,000</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone">FRAME青山店</td>
+							<td class="textRight">11,000</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="textRight">1</td>
+							<td class="textRight">11,000</td>
+						</tr>
+						<tr>
+							<td>B0196 30mm WEBBING BELT/-/-</td>
+							<td>711300130399</td>
+							<td>7113001303995</td>
+							<td>FRAME青山</td>
+							<td class="textCenter">
+								
+								
+								<span>取消</span>
+								
+							</td>
+							<td class="displayNone">2026062301200400100004</td>
+							<td class="displayNone">2026062301200400100001</td>
+							<td>2026/06/23 20:06:47</td>
+							<td class="displayNone">BEORMA</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone">プロパー</td>
+							<td class="displayNone">11,000</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone">FRAME青山店</td>
+							<td class="textRight">11,000</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="textRight">1</td>
+							<td class="textRight">11,000</td>
+						</tr>
+						<tr>
+							<td>HWY031 BASSIA HOODED/BLK/34</td>
+							<td>692231110134</td>
+							<td>6922311101341</td>
+							<td>銀座マロニエゲート</td>
+							<td class="textCenter">
+								<span>売上</span>
+								
+								
+								
+							</td>
+							<td class="displayNone">2026062301300100100001</td>
+							<td class="displayNone"></td>
+							<td>2026/06/23 12:35:00</td>
+							<td class="displayNone">PYRENEX</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone">プロパー</td>
+							<td class="displayNone">53,000</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone">ピレネックススタッフ</td>
+							<td class="textRight">53,000</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="textRight">1</td>
+							<td class="textRight">53,000</td>
+						</tr>
+						<tr>
+							<td>CAVENDISH3/6212 (SUEDE) GR/-/6</td>
+							<td>527170900356</td>
+							<td>5271709003561</td>
+							<td>FRAME</td>
+							<td class="textCenter">
+								<span>売上</span>
+								
+								
+								
+							</td>
+							<td class="displayNone">2026062301000200100001</td>
+							<td class="displayNone"></td>
+							<td>2026/06/23 13:37:33</td>
+							<td class="displayNone">C&amp;J</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone">プロパー</td>
+							<td class="displayNone">105,000</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone">徳安</td>
+							<td class="textRight">105,000</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="textRight">1</td>
+							<td class="textRight">105,000</td>
+						</tr>
+						<tr>
+							<td>BHC S/S YSF/-/M</td>
+							<td>015884510204</td>
+							<td>0158845102042</td>
+							<td>FRAME</td>
+							<td class="textCenter">
+								<span>売上</span>
+								
+								
+								
+							</td>
+							<td class="displayNone">2026062301000200100002</td>
+							<td class="displayNone"></td>
+							<td>2026/06/23 17:26:49</td>
+							<td class="displayNone">BARBARIAN</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone">プロパー</td>
+							<td class="displayNone">18,000</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone">社員購入</td>
+							<td class="textRight">7,380</td>
+							<td class="displayNone">通常割引</td>
+							<td class="displayNone">10,620</td>
+							<td class="textRight">1</td>
+							<td class="textRight">7,380</td>
+						</tr>
+						<tr>
+							<td>CHUKKA4/0415 (REV.B.SUEDE)/-/6H</td>
+							<td>527340140157</td>
+							<td>5273401401577</td>
+							<td>FRAME</td>
+							<td class="textCenter">
+								<span>売上</span>
+								
+								
+								
+							</td>
+							<td class="displayNone">2026062301000200100002</td>
+							<td class="displayNone"></td>
+							<td>2026/06/23 17:26:49</td>
+							<td class="displayNone">C&amp;J</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone">プロパー</td>
+							<td class="displayNone">120,000</td>
+							<td class="displayNone"></td>
+							<td class="displayNone"></td>
+							<td class="displayNone">社員購入</td>
+							<td class="textRight">49,200</td>
+							<td class="displayNone">通常割引</td>
+							<td class="displayNone">70,800</td>
+							<td class="textRight">1</td>
+							<td class="textRight">49,200</td>
+						</tr>
+					</tbody></table>
+				</div>
+				
+			</div>
+		</div>
+
+		<div id="contentFooter">
+		<img src="/pqnauu8c/resource/img/pe_logo.png">
+		<p>DealerShip4.8.0 Copyright © 2016 Power Edge Co.,Ltd. All Rights Reserved.</p>
+	</div>
+	</div>
+
+	<footer id="footer">
+		<script type="text/javascript">
+		<!--
+		function fullToHalf(obj){
+			if(typeof(obj.value)!="string")return false;
+			var han= '1234567890abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ@-.,:';
+			var zen= '１２３４５６７８９０ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ＠－．，：';
+			var word = obj.value;
+			for(i=0;i<zen.length;i++){
+				var regex = new RegExp(zen[i],"gm");
+				word = word.replace(regex,han[i]);
+			}
+			obj.value = word;
+		}
+
+		function halfKanaToFull(obj){
+			var word = obj.value;
+
+			if(typeof(word)!="string")return false;
+
+			var txt = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜｦﾝｧｨｩｪｫｬｭｮｯ､｡ｰ｢｣ﾞﾟ";
+			var zen = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンァィゥェォャュョッ、。ー「」";
+			zen+= "　　　　　ガギグゲゴザジズゼゾダヂヅデド　　　　　バビブベボ　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　";
+			zen+= "　　　　　　　　　　　　　　　　　　　　　　　　　パピプペポ　　　　　　　　　　　　　　　　　　　　　　　　　　　　　";
+			str = "";
+			for (i=0; i<word.length; i++){
+				c = word.charAt(i);
+				cnext = word.charAt(i+1);
+				n = txt.indexOf(c,0);
+				nnext = txt.indexOf(cnext,0);
+				if (n >= 0){
+					if (nnext == 60){
+						c = zen.charAt(n+60);
+						i++;
+					}else if (nnext == 61){
+						c = zen.charAt(n+120);
+						i++;
+					}else{
+						c = zen.charAt(n);
+					}
+				}
+				if ((n != 60) && (n != 61)){
+					str += c;
+				}
+			}
+			obj.value = str;
+		}
+
+		$(function(){
+			$('#count').bind('keydown keyup change',function(){
+				var tnum  = $(this).val().length;
+
+				$('#txtnum').text(tnum + '/50');
+
+				var tmax = 50 - tnum; // 文字制限
+				if(tmax > 0){
+					//$('#txtmax').text(tmax);
+					$('#txtnum').css('color', '#aaa');
+				}else{
+					//$('#txtmax').text("文字数オーバーです。");
+					//文字数オーバーの際の挙動
+					$('#txtnum').css('color', '#f00');
+				}
+			});
+		});
+
+		function showLoading(){
+			$("#loadingPage").fadeIn();
+		}
+		function hideLoading(){
+			$("#loadingPage").fadeOut();
+		}
+		// -->
+		</script>
+
+		<script>
+		/*<![CDATA[*/
+		    var deleteErrorMsg = null;
+		    var editErrorMsg = null;
+
+			function deleteFailureNotice(){
+
+//				var msg = null;
+
+				if(deleteErrorMsg != null) {
+					alert("このレコードを削除できません\n " + deleteErrorMsg + " で使用されています");
+				}
+			}
+
+			function editFailureNotice(){
+
+				if(editErrorMsg != null) {
+					alert("このレコードを編集できません\n " + editErrorMsg);
+				}
+			}
+
+			if(deleteErrorMsg != null){
+				window.onload = deleteFailureNotice;
+			}
+			if(editErrorMsg != null){
+				window.onload = editFailureNotice;
+			}
+
+
+		/*]]>*/
+		</script>
+	</footer>
+
+<div id="cboxOverlay" style="display: none;"></div><div id="colorbox" class="" role="dialog" tabindex="-1" style="display: none;"><div id="cboxWrapper"><div><div id="cboxTopLeft" style="float: left;"></div><div id="cboxTopCenter" style="float: left;"></div><div id="cboxTopRight" style="float: left;"></div></div><div style="clear: left;"><div id="cboxMiddleLeft" style="float: left;"></div><div id="cboxContent" style="float: left;"><div id="cboxTitle" style="float: left;"></div><div id="cboxCurrent" style="float: left;"></div><button type="button" id="cboxPrevious"></button><button type="button" id="cboxNext"></button><button id="cboxSlideshow"></button><div id="cboxLoadingOverlay" style="float: left;"></div><div id="cboxLoadingGraphic" style="float: left;"></div></div><div id="cboxMiddleRight" style="float: left;"></div></div><div style="clear: left;"><div id="cboxBottomLeft" style="float: left;"></div><div id="cboxBottomCenter" style="float: left;"></div><div id="cboxBottomRight" style="float: left;"></div></div></div><div style="position: absolute; width: 9999px; visibility: hidden; display: none; max-width: none;"></div></div><div id="ui-datepicker-div" class="ui-datepicker ui-widget ui-widget-content ui-helper-clearfix ui-corner-all"></div></body></html>
