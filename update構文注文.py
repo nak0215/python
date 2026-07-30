@@ -2,7 +2,7 @@ import sqlite3
 import pandas as pd
 
 # DBファイルのパス
-db_path = "D:/Griffin Dropbox/Harada Tetsuro/nakashima/DB/frame.db"
+db_path = "C:/Users/webma/Griffin Dropbox/Harada Tetsuro/nakashima/DB/frame.db"
 
 # 更新したい品番CDとカテゴリ
 hinban_cd = "2002360"

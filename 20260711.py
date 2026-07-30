@@ -16,6 +16,7 @@ def get_brand_map():
         "04": "SETTLER",
         "10": "McROSTIE",
         "70": "William Lockie",
+        
         "53": "PASHMINA",
         "30": "WHITEHOUSE COX",
         "08": "Anderson & Co",
@@ -25,8 +26,8 @@ def get_brand_map():
     }
 
 def get_db_path(db_filename):
-    c_path = os.path.join('C:/Griffin Dropbox/Harada Tetsuro/nakashima/DB', db_filename)
-    d_path = os.path.join('D:/Griffin Dropbox/Harada Tetsuro/nakashima/DB', db_filename)    
+    c_path = os.path.join('C:/Users/webma/Griffin Dropbox/Harada Tetsuro/nakashima/DB', db_filename)
+    d_path = os.path.join('D:/Users/webma/Griffin Dropbox/Harada Tetsuro/nakashima/DB', db_filename)
     if os.path.exists(c_path):
         return c_path
     elif os.path.exists(d_path):
