@@ -1,7 +1,7 @@
 import sqlite3
 import pandas as pd
 
-db_path = "C:/Users/webma/Griffin Dropbox/Harada Tetsuro/nakashima/DB/store.db"
+db_path = "C:/Users/webma/Griffin Dropbox/Harada Tetsuro/nakashima/DB/frame.db"
 
 target_year = 2026
 target_month = 6

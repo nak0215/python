@@ -32,8 +32,8 @@ conn.commit()
 df = pd.read_sql_query("SELECT * FROM products", conn)
 
 # エクセルに書き出し
-df.to_excel("products_export.xlsx", index=False)
-
+# エクセルに書き出し("products_export.xlsx", index=False)
+df.to_excel(r"C:\Users\webma\Documents\GitHub\python\orders_export.xlsx", index=False)
 conn.close()
 
 print("更新・エクスポート完了")
