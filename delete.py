@@ -4,9 +4,9 @@ import pandas as pd
 db_path = "C:/Users/webma/Griffin Dropbox/Harada Tetsuro/nakashima/DB/frame.db"
 
 target_year = 2026
-target_month = 6
+target_month = 11
 hinban = 6
-chumonNO = "3000039"
+chumonNO = "443303返品"
 
 conn = sqlite3.connect(db_path)
 cur = conn.cursor()

@@ -26,13 +26,22 @@ cur = conn.cursor()
 sql = "UPDATE products SET 金額 = ? WHERE substr(品番CD, 1, 8) = ?"
 cur.execute(sql, (category, hinban_cd))
 
+# 税込金額が0で、税抜金額が空欄(NULL または空文字・空白)の場合は税抜金額に0を入れる
+sql = """
+UPDATE products
+SET 税抜金額 = 0
+WHERE 税込金額 = 0
+  AND (税抜金額 IS NULL OR TRIM(CAST(税抜金額 AS TEXT)) = '')
+"""
+cur.execute(sql)
+print(f"税抜金額を0に補完した件数: {cur.rowcount}")
+
 conn.commit()
 
 # productsテーブル全体を取得
 df = pd.read_sql_query("SELECT * FROM products", conn)
 
 # エクセルに書き出し
-# エクセルに書き出し("products_export.xlsx", index=False)
 df.to_excel(r"C:\Users\webma\Documents\GitHub\python\orders_export.xlsx", index=False)
 conn.close()
 
